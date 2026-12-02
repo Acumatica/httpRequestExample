@@ -25,18 +25,19 @@ namespace GetValueFromAPIExample
             set;
         }
 
-        // this adds a button to the ARSetup screen
-        public PXAction<PX.Objects.AR.ARSetup> GetDataFromExternalAPI;
+		// this adds a button to the ARSetup screen that is used to demonstrate how the user can fetch data
+        // from an external API and store it in a custom field.
+		public PXAction<PX.Objects.AR.ARSetup> GetDataFromExternalAPI;
         [PXButton(CommitChanges = true)]
         [PXUIField(DisplayName = "Get Data From External API")]
         protected IEnumerable getDataFromExternalAPI(PXAdapter adapter)
         {
             string responseBody;
 
-			using (var client = HttpClientFactory.CreateClient())
+            using (var client = HttpClientFactory.CreateClient())
             {
-				// this is a special way to run async operations in Acumatica
-				responseBody = Base.LongOperationManager.Await(async (CancellationToken token) =>
+                // this is a special way to run async operations in Acumatica
+                responseBody = Base.LongOperationManager.Await(async (CancellationToken token) =>
                 {
                     HttpResponseMessage response = await client.GetAsync("https://reqres.in/api/users", token);
                     response.EnsureSuccessStatusCode();
@@ -53,6 +54,32 @@ namespace GetValueFromAPIExample
             Base.ARSetupRecord.Update(Base.ARSetupRecord.Current);
 
             return adapter.Get();
+        }
+
+        // this adds another button to the ARSetup screen
+        // this button is used to demonstrate how to run a long-running operation in the background,
+        // which is useful for operations that may take a long time to complete,
+        // such as data synchronization with an external API.
+        public PXAction<PX.Objects.AR.ARSetup> StartDataSyncExternalAPI;
+        [PXButton(CommitChanges = true)]
+        [PXUIField(DisplayName = "Start Data Sync With External API")]
+        protected IEnumerable startDataSyncExternalAPI(PXAdapter adapter)
+        {
+            string responseBody;
+
+            using (var client = HttpClientFactory.CreateClient())
+            {
+                Base.LongOperationManager.StartAsyncOperation((token) => SyncDataWithExternalAPIAsync(client, token));
+            }
+
+            return adapter.Get();
+        }
+        protected static async System.Threading.Tasks.Task SyncDataWithExternalAPIAsync(HttpClient client, CancellationToken token)
+        {
+            HttpResponseMessage response = await client.GetAsync("https://reqres.in/api/users", token);
+            response.EnsureSuccessStatusCode();
+            //write it somewhere or process the response as needed
+
         }
     }
 }
